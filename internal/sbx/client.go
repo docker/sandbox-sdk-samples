@@ -15,7 +15,7 @@ import (
 type Target string
 
 const (
-	Cloud Target = "cloud" // the hosted API
+	Cloud Target = "cloud" // the cloud API
 	Local Target = "local" // the sandbox daemon on this machine
 )
 
@@ -33,13 +33,13 @@ var errNoCredentials = errors.New("no Docker API credentials: set DOCKER_API_USE
 //
 //	SBX_SOCKET=<path>                       local daemon at that socket
 //	SBX_LOCAL=1                             local daemon at its default socket
-//	DOCKER_API_USERNAME + DOCKER_API_PAT    hosted API, Docker personal access token
-//	DOCKER_API_TOKEN=<token>                hosted API, fixed token
+//	DOCKER_API_USERNAME + DOCKER_API_PAT    cloud API, Docker personal access token
+//	DOCKER_API_TOKEN=<token>                cloud API, fixed token
 //	(nothing)                               an error naming what to set
 //
-// The hosted API takes DOCKER_API_TOKEN when it is set, else
+// The cloud API takes DOCKER_API_TOKEN when it is set, else
 // DOCKER_API_USERNAME + DOCKER_API_PAT. DOCKER_API_BASE_URL and
-// DOCKER_HUB_LOGIN_URL select another hosted deployment; the API URL defaults
+// DOCKER_HUB_LOGIN_URL select another cloud deployment; the API URL defaults
 // to production when only the login URL is set.
 func NewClient(opts ...sandbox.Option) (*sandbox.Client, error) {
 	return NewClientFor(TargetFromEnv(), opts...)
@@ -60,7 +60,7 @@ func NewClientFor(target Target, opts ...sandbox.Option) (*sandbox.Client, error
 		}
 		return sandbox.NewLocalClient(localOpts...)
 	case Cloud:
-		auth, err := hostedAuthFromEnv()
+		auth, err := cloudAuthFromEnv()
 		if err != nil {
 			return nil, err
 		}
@@ -81,7 +81,7 @@ func NewClientFor(target Target, opts ...sandbox.Option) (*sandbox.Client, error
 	}
 }
 
-func hostedAuthFromEnv() (sandbox.Auth, error) {
+func cloudAuthFromEnv() (sandbox.Auth, error) {
 	token, user, pat := os.Getenv("DOCKER_API_TOKEN"), os.Getenv("DOCKER_API_USERNAME"), os.Getenv("DOCKER_API_PAT")
 	switch {
 	case token != "":

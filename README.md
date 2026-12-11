@@ -6,7 +6,7 @@ Programs built on [`github.com/docker/sandbox-sdk/go`](https://github.com/docker
 # Pick one. The local sandbox daemon, which needs no token:
 export SBX_LOCAL=1
 
-# Or the hosted API, with a Docker personal access token:
+# Or the cloud API, with a Docker personal access token:
 # export DOCKER_API_USERNAME=<your-docker-username>
 # export DOCKER_API_PAT=<your-personal-access-token>
 
@@ -17,7 +17,7 @@ go run ./cmd/sbxdash
 
 - Go 1.27.3 or later, as `go.mod` requires. The SDK has no tagged release, so `go.mod` pins a pseudo-version of its `main` branch.
 - The `sbx` CLI, to run sandboxes on your machine and to sign in the local daemon: see [Install Docker Sandboxes](https://docs.docker.com/ai/sandboxes/install/).
-- Authentication to the Docker Sandboxes API. For the hosted API, set `DOCKER_API_USERNAME` and `DOCKER_API_PAT` (a Docker personal access token), or `DOCKER_API_TOKEN`. To use the local sandbox daemon instead, set `SBX_LOCAL=1` or `SBX_SOCKET`; it needs no token. With none of these set, the programs exit with an error naming them. The [Environment](#environment) table lists every variable.
+- Authentication to the Docker Sandboxes API. For the cloud API, set `DOCKER_API_USERNAME` and `DOCKER_API_PAT` (a Docker personal access token), or `DOCKER_API_TOKEN`. To use the local sandbox daemon instead, set `SBX_LOCAL=1` or `SBX_SOCKET`; it needs no token. With none of these set, the programs exit with an error naming them. The [Environment](#environment) table lists every variable.
 
 ## The programs
 
@@ -77,8 +77,8 @@ go run ./cmd/sbxdash
 
 | Variable | Effect |
 |---|---|
-| `DOCKER_API_USERNAME` + `DOCKER_API_PAT` | Hosted API with a Docker personal access token (the usual way to sign in) |
-| `DOCKER_API_TOKEN` | Hosted API with a fixed token; it wins when a personal access token is also set |
-| `DOCKER_API_BASE_URL`, `DOCKER_HUB_LOGIN_URL` | Another hosted deployment |
+| `DOCKER_API_USERNAME` + `DOCKER_API_PAT` | Cloud API with a Docker personal access token (the usual way to sign in) |
+| `DOCKER_API_TOKEN` | Cloud API with a fixed token; it wins when a personal access token is also set |
+| `DOCKER_API_BASE_URL`, `DOCKER_HUB_LOGIN_URL` | Another cloud deployment |
 | `SBX_LOCAL=1` / `SBX_SOCKET=<path>` | The local sandbox daemon, which needs no token (it must serve `/v0`) |
 | `ARENA_JUDGE_MODEL` | The model Agent Arena's judge uses (default `claude-sonnet-5`) |
