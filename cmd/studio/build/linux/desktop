@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Name=Sandbox Studio
+Comment=A desktop app for Docker Sandboxes
+# The Exec line includes %u to pass the URL to the application
+Exec=/usr/local/bin/SandboxStudio %u
+Terminal=false
+Type=Application
+Icon=SandboxStudio
+Categories=Utility;
+StartupWMClass=SandboxStudio
+
+ 

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>webterm · sandbox</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/css/xterm.min.css">
+<script src="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/lib/xterm.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@xterm/addon-fit@0.10.0/lib/addon-fit.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@xterm/addon-web-links@0.11.0/lib/addon-web-links.min.js"></script>
+<style>
+  html, body { margin:0; height:100%; background:#0d1117; }
+  body { display:flex; flex-direction:column; font:12px ui-sans-serif,system-ui; color:#8b949e; }
+  #bar { padding:6px 12px; border-bottom:1px solid #30363d; display:flex; gap:8px; align-items:center; }
+  #dot { width:8px; height:8px; border-radius:50%; background:#d29922; }
+  #dot.on { background:#3fb950; } #dot.off { background:#f85149; }
+  #term { flex:1; padding:6px; min-height:0; }
+</style>
+</head>
+<body>
+<div id="bar"><span id="dot"></span><span id="msg">connecting…</span></div>
+<div id="term"></div>
+<script>
+const term = new Terminal({ cursorBlink: true, fontSize: 14, fontFamily: "ui-monospace, Menlo, monospace",
+  theme: { background: "#0d1117" } });
+const fit = new FitAddon.FitAddon();
+term.loadAddon(fit);
+term.loadAddon(new WebLinksAddon.WebLinksAddon());
+term.open(document.getElementById("term"));
+fit.fit();
+
+const dot = document.getElementById("dot"), msg = document.getElementById("msg");
+const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
+ws.binaryType = "arraybuffer";
+const enc = new TextEncoder();
+
+ws.onopen = () => ws.send(JSON.stringify({ type: "hello", rows: term.rows, cols: term.cols }));
+ws.onmessage = (e) => {
+  if (e.data instanceof ArrayBuffer) { term.write(new Uint8Array(e.data)); return; }
+  const m = JSON.parse(e.data);
+  if (m.type === "status") { msg.textContent = m.message; if (!m.message.startsWith("error")) dot.className = "on"; }
+  if (m.type === "exit") { msg.textContent = `shell exited with code ${m.code}; reload for a new one`; dot.className = "off"; }
+};
+ws.onclose = () => { dot.className = "off"; if (!msg.textContent.includes("exited")) msg.textContent = "disconnected; reload to start again"; };
+
+term.onData((d) => ws.readyState === 1 && ws.send(enc.encode(d)));
+term.onResize(({ rows, cols }) => ws.readyState === 1 && ws.send(JSON.stringify({ type: "resize", rows, cols })));
+new ResizeObserver(() => fit.fit()).observe(document.getElementById("term"));
+term.focus();
+</script>
+</body>
+</html>

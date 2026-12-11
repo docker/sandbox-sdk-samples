@@ -1,0 +1,30 @@
+# Binaries from `go build ./cmd/<name>` run at the repository root.
+/agent
+/arena
+/kit-explain
+/mcp-server
+/nohup
+/oneshot
+/parley
+/playground
+/sandbox-store
+/sbxdash
+/studio
+/webterm
+/workbench
+/bin/
+
+# Go test and coverage output.
+*.test
+*.out
+coverage.*
+
+# Local environment: credentials such as DOCKER_API_TOKEN or ANTHROPIC_API_KEY.
+.env
+.env.*
+
+# Editors and the OS.
+.idea/
+.vscode/
+*.swp
+.DS_Store

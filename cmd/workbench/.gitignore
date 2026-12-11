@@ -1,0 +1,8 @@
+.task
+.wails
+bin
+frontend/node_modules
+# The build output is generated, but the directory must exist for the
+# //go:embed in main.go, so `go build ./...` works on a fresh clone.
+frontend/dist/*
+!frontend/dist/.gitkeep

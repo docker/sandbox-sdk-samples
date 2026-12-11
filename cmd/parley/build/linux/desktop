@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Name=Parley
+Comment=Claude and Codex, talking, each in a sandbox
+# The Exec line includes %u to pass the URL to the application
+Exec=/usr/local/bin/Parley %u
+Terminal=false
+Type=Application
+Icon=Parley
+Categories=Utility;
+StartupWMClass=Parley
+
+ 

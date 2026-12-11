@@ -1,0 +1,17 @@
+{
+	"fixed": {
+		"file_version": "0.1.0",
+		"product_version": "0.1.0"
+	},
+	"info": {
+		"0409": {
+			"FileVersion": "0.1.0",
+			"ProductVersion": "0.1.0",
+			"CompanyName": "Docker, Inc.",
+			"FileDescription": "Claude and Codex, talking, each in a sandbox",
+			"LegalCopyright": "Copyright Docker, Inc.",
+			"ProductName": "Parley",
+			"Comments": "Built on github.com/docker/sandbox-sdk/go"
+		}
+	}
+}

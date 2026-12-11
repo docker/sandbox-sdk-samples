@@ -1,0 +1,6 @@
+/.store.json
+/web/dist/
+/web/node_modules/
+/sandbox-store
+/.store.json.cloud
+/.store-write-*

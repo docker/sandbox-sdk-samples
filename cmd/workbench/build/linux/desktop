@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Name=Workbench
+Comment=Run coding agents on your projects in Docker Sandboxes
+# The Exec line includes %u to pass the URL to the application
+Exec=/usr/local/bin/workbench %u
+Terminal=false
+Type=Application
+Icon=workbench
+Categories=Utility;
+StartupWMClass=workbench
+
+ 

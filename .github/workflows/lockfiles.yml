@@ -1,0 +1,33 @@
+name: Lockfiles
+
+on:
+  pull_request:
+  push:
+    branches: ["main"]
+
+permissions: {}
+
+jobs:
+  registry:
+    name: Lockfiles resolve from registry.npmjs.org
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check resolved URLs
+        run: |
+          status=0
+          while IFS= read -r lockfile; do
+            offenders=$(grep -oE '"resolved": *"[^"]*"' "$lockfile" | grep -cvE '"resolved": *"https://registry\.npmjs\.org/' || true)
+            if [ "$offenders" -gt 0 ]; then
+              echo "$lockfile: $offenders resolved URLs are not on registry.npmjs.org"
+              status=1
+            fi
+          done < <(git ls-files '*package-lock.json')
+          exit "$status"

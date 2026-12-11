@@ -1,0 +1,42 @@
+[
+  {
+    "id": "claude",
+    "name": "Claude Code",
+    "label": "Coding agent",
+    "description": "Thinks in diffs, dreams in tokens. Give it a repo and something to build.",
+    "ref": "oci://docker.io/sbx/claude:latest",
+    "price": 480,
+    "local": 30,
+    "cloud": 95
+  },
+  {
+    "id": "codex",
+    "name": "Codex",
+    "label": "Coding agent",
+    "description": "A hands-on coding partner with a soft spot for passing tests.",
+    "ref": "oci://docker.io/sbx/codex:latest",
+    "price": 520,
+    "local": 35,
+    "cloud": 105
+  },
+  {
+    "id": "opencode",
+    "name": "OpenCode",
+    "label": "Coding agent",
+    "description": "A terminal-native tinkerer with an open mind about model providers.",
+    "ref": "oci://docker.io/sbx/opencode:latest",
+    "price": 380,
+    "local": 25,
+    "cloud": 80
+  },
+  {
+    "id": "shell",
+    "name": "Shell",
+    "label": "Developer shell",
+    "description": "A little patch of Linux all to yourself. Comes with Bash and zero opinions.",
+    "ref": "oci://docker.io/sbx/shell:latest",
+    "price": 150,
+    "local": 10,
+    "cloud": 45
+  }
+]
