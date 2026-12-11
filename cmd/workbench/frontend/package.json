@@ -41,6 +41,11 @@
     "use-stick-to-bottom": "1.1.6",
     "zustand": "5.1.0"
   },
+  "overrides": {
+    "ansi-to-react": {
+      "linkify-it": "5.0.2"
+    }
+  },
   "devDependencies": {
     "@tailwindcss/vite": "4.3.5",
     "@types/node": "26.6.11",
