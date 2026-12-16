@@ -82,8 +82,10 @@ type CapturedOutput struct {
 }
 
 // CaptureOutput runs cmd to completion and keeps the first maxOutput bytes
-// of each stream. A non-zero exit is the result's ExitCode, not an error.
-// A nil Stdin is an empty one, so a command that reads stdin sees EOF.
+// of each stream; past that the excess is dropped and Truncated is set, but
+// the command keeps running until it exits or ctx ends. A non-zero exit is
+// the result's ExitCode, not an error. A nil Stdin is an empty one, so a
+// command that reads stdin sees EOF.
 func CaptureOutput(ctx context.Context, cmd *sandbox.Cmd, maxOutput int) (CapturedOutput, error) {
 	stdout := &capped{max: maxOutput, full: func() {}}
 	stderr := &capped{max: maxOutput, full: func() {}}

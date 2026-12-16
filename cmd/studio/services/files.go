@@ -10,8 +10,9 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/docker/sandbox-sdk-samples/internal/remote"
 	sandbox "github.com/docker/sandbox-sdk/go"
+
+	"github.com/docker/sandbox-sdk-samples/internal/remote"
 )
 
 // Dialogs are the native file pickers the file service needs. An empty path

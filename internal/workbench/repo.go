@@ -266,8 +266,8 @@ func applyToCheckout(ctx context.Context, box *sandbox.Sandbox, baseline, dir st
 	return nil
 }
 
-// repoOutput runs a shell script in the repository and returns its standard output. It streams,
-// so a large diff is not cut at the cap of a one-shot exec.
+// repoOutput runs a shell script in the repository and returns its standard output. Output has
+// no cap, so a large diff comes back whole.
 func repoOutput(ctx context.Context, box *sandbox.Sandbox, script string) (string, error) {
 	cmd := box.Command("sh", "-c", "exec </dev/null\n"+script)
 	cmd.Dir = RepoDir
