@@ -4,18 +4,17 @@ import (
 	"bytes"
 	"context"
 	"encoding/base64"
+	"errors"
 	"fmt"
 
 	sandbox "github.com/docker/sandbox-sdk/go"
 )
 
-// Two ways to move bytes, with different costs. Exec is one HTTP request,
-// but carries no stdin and caps output (4 MiB on Cloud). Pipe streams both
-// ways, but each call is a process start plus a WebSocket upgrade, slower
-// and counted against the API's rate limits. Small transfers use Exec;
-// large ones Pipe.
+// Two ways to move bytes. Small transfers run one command that takes its
+// input in an environment variable and returns its output whole; large ones
+// stream through Pipe.
 const (
-	// MaxReadFile bounds ReadFile, under the Exec output cap.
+	// MaxReadFile bounds ReadFile.
 	MaxReadFile = 3 << 20
 	// inlineWrite is the largest write that travels in an environment
 	// variable (base64 grows it by a third; Linux caps one at 128 KiB).
@@ -27,8 +26,9 @@ func WriteFile(ctx context.Context, box *sandbox.Sandbox, path string, data []by
 	const mkdir = `mkdir -p "$(dirname "$1")" && `
 	if len(data) <= inlineWrite {
 		cmd := box.Command("sh", "-c", mkdir+`printf '%s' "$CONTENT" | base64 -d > "$1"`, "sh", path)
-		cmd.Env = map[string]string{"CONTENT": base64.StdEncoding.EncodeToString(data)}
-		return execErr(ctx, "write "+path, cmd)
+		cmd.Env = Environ(map[string]string{"CONTENT": base64.StdEncoding.EncodeToString(data)})
+		_, err := cmd.Output(ctx)
+		return exitErr("write "+path, err)
 	}
 	var stderr bytes.Buffer
 	c := Command{Argv: []string{"sh", "-c", mkdir + `cat > "$1"`, "sh", path}}
@@ -42,26 +42,23 @@ func WriteFile(ctx context.Context, box *sandbox.Sandbox, path string, data []by
 // ReadFile reads path inside box, at most MaxReadFile bytes.
 func ReadFile(ctx context.Context, box *sandbox.Sandbox, path string) ([]byte, error) {
 	// head -c bounds what crosses the wire; one extra byte detects truncation.
-	res, err := box.Command("sh", "-c", `test -f "$1" || { echo "not a regular file" >&2; exit 1; }; head -c "$2" -- "$1"`,
-		"sh", path, fmt.Sprint(MaxReadFile+1)).Exec(ctx)
-	if err != nil {
+	out, err := box.Command("sh", "-c", `test -f "$1" || { echo "not a regular file" >&2; exit 1; }; head -c "$2" -- "$1"`,
+		"sh", path, fmt.Sprint(MaxReadFile+1)).Output(ctx)
+	if err := exitErr("read "+path, err); err != nil {
 		return nil, err
 	}
-	if err := ExitErr("read "+path, sandbox.ProcessExit{ExitCode: res.ExitCode}, res.Stderr); err != nil {
-		return nil, err
-	}
-	if len(res.Stdout) > MaxReadFile || res.Incomplete {
+	if len(out) > MaxReadFile {
 		return nil, fmt.Errorf("read %s: larger than %d bytes", path, MaxReadFile)
 	}
-	return res.Stdout, nil
+	return out, nil
 }
 
-// execErr runs a command that prints nothing useful and reports a non-zero
-// exit as an error carrying its stderr.
-func execErr(ctx context.Context, what string, cmd *sandbox.Cmd) error {
-	res, err := cmd.Exec(ctx)
-	if err != nil {
-		return err
+// exitErr turns a non-zero exit into an error carrying the command's
+// stderr, as ExitErr does. Other errors pass through.
+func exitErr(what string, err error) error {
+	var exit *sandbox.ExitError
+	if errors.As(err, &exit) {
+		return ExitErr(what, exit.ProcessExit, exit.Stderr)
 	}
-	return ExitErr(what, sandbox.ProcessExit{ExitCode: res.ExitCode}, res.Stderr)
+	return err
 }

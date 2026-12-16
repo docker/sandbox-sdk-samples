@@ -91,7 +91,7 @@ type kitReadiness struct {
 }
 
 func resolveKit(ctx context.Context, client *sandbox.Client, kit string) kitReadiness {
-	comp, err := client.Kits.Resolve(ctx, sandbox.NewSpec(sandbox.WithKit(kit)))
+	comp, err := client.Kits.Resolve(ctx, sandbox.NewSpec(sandbox.WithSpecKit(kit)))
 	if err != nil {
 		return kitReadiness{problem: "kit does not resolve: " + describeError(err)}
 	}

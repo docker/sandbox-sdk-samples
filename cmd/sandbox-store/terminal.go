@@ -117,7 +117,7 @@ func (s *store) sessionProcess(ctx context.Context, client *sandbox.Client, k ki
 		}
 	}
 	if existing.ProcessID != "" {
-		process, err := box.GetProcess(ctx, existing.ProcessID)
+		process, err := box.Process(ctx, existing.ProcessID)
 		switch {
 		case err == nil && (!fresh || process.Status() != sandbox.ProcessStatusExited):
 			return process, nil
@@ -149,14 +149,14 @@ func (s *store) sessionProcess(ctx context.Context, client *sandbox.Client, k ki
 }
 
 func startKitProcess(ctx context.Context, client *sandbox.Client, box *sandbox.Sandbox, k kit, target string, size sandbox.ProcessTerminalSize) (*sandbox.Process, error) {
-	pty := sandbox.WithPTY(size)
+	pty := sandbox.WithProcessPTY(size)
 	if target == "local" {
 		return box.Command("/bin/sh", "-c", localKitLauncher, "sbx-agent", "/usr/local/lib/sandbox/start-agent").Start(ctx, pty)
 	}
 
 	commands, err := box.KitCommands(ctx)
 	if errors.Is(err, sandbox.ErrConflict) {
-		composition, resolveErr := client.Kits.Resolve(ctx, sandbox.NewSpec(sandbox.WithKit(k.Ref)))
+		composition, resolveErr := client.Kits.Resolve(ctx, sandbox.NewSpec(sandbox.WithSpecKit(k.Ref)))
 		if resolveErr != nil {
 			return nil, resolveErr
 		}

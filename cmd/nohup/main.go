@@ -82,18 +82,18 @@ func start(ctx context.Context, c *sandbox.Client, args []string) error {
 		return errors.New("usage: nohup " + startUsage)
 	}
 
-	opts := []sandbox.CreateOption{sbx.AppLabels("nohup"), sandbox.WithTimeout(*timeout)}
+	opts := []sandbox.CreateOption{sbx.AppLabels("nohup"), sandbox.WithSpecTimeout(*timeout)}
 	if *kit != "" {
-		opts = append(opts, sandbox.WithKit(*kit))
+		opts = append(opts, sandbox.WithSpecKit(*kit))
 	}
-	box, err := c.Sandboxes.Create(ctx, append(opts, sandbox.WithDisplayName(namePrefix+name))...)
+	box, err := c.Sandboxes.Create(ctx, append(opts, sandbox.WithCreateDisplayName(namePrefix+name))...)
 	if errors.Is(err, sandbox.ErrNameInUse) {
 		return fmt.Errorf("a job named %q exists; `nohup rm %s` first", name, name)
 	}
 	if err != nil {
 		return err
 	}
-	proc, err := box.Command(argv[0], argv[1:]...).Start(ctx, sandbox.WithTag(processTag), sandbox.WithLabel(name))
+	proc, err := box.Command(argv[0], argv[1:]...).Start(ctx, sandbox.WithProcessTag(processTag), sandbox.WithProcessLabel(name))
 	if err != nil {
 		_ = sbx.Delete(ctx, box)
 		return err
@@ -106,7 +106,7 @@ func start(ctx context.Context, c *sandbox.Client, args []string) error {
 func list(ctx context.Context, c *sandbox.Client, _ []string) error {
 	w := tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)
 	fmt.Fprintln(w, "JOB\tSANDBOX\tSTATUS\tPROCESS\tSTARTED")
-	for box, err := range c.Sandboxes.List(ctx, sandbox.SandboxListOptions{OrderBy: sandbox.SandboxOrderCreatedAtDesc}) {
+	for box, err := range c.Sandboxes.List(ctx, sandbox.ListSandboxesOptions{OrderBy: sandbox.SandboxOrderCreatedAtDesc}) {
 		if err != nil {
 			return err
 		}
@@ -209,7 +209,7 @@ func lookup(ctx context.Context, c *sandbox.Client, name string) (*sandbox.Proce
 
 // job finds the process `start` tagged in box.
 func job(ctx context.Context, box *sandbox.Sandbox) (*sandbox.Process, error) {
-	for proc, err := range box.ListProcesses(ctx, sandbox.ProcessListOptions{Tag: processTag, Limit: 1}) {
+	for proc, err := range box.Processes(ctx, sandbox.ListProcessesOptions{Tag: processTag, Limit: 1}) {
 		return proc, err
 	}
 	return nil, fmt.Errorf("%s: no job process", box)

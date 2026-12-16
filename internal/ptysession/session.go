@@ -20,11 +20,11 @@ type Session struct {
 	stdin io.WriteCloser
 }
 
-// Start starts cmd (with its Env, WorkingDir and User) on a pseudo-terminal
+// Start starts cmd (with its Env, Dir and User) on a pseudo-terminal
 // of the given size and attaches to it. ctx bounds the whole session, not
 // only the start.
-func Start(ctx context.Context, cmd *sandbox.Cmd, size sandbox.ProcessTerminalSize, opts ...sandbox.StartOption) (*Session, error) {
-	proc, err := cmd.Start(ctx, append([]sandbox.StartOption{sandbox.WithPTY(size)}, opts...)...)
+func Start(ctx context.Context, cmd *sandbox.Cmd, size sandbox.ProcessTerminalSize, opts ...sandbox.ProcessOption) (*Session, error) {
+	proc, err := cmd.Start(ctx, append([]sandbox.ProcessOption{sandbox.WithProcessPTY(size)}, opts...)...)
 	if err != nil {
 		return nil, err
 	}

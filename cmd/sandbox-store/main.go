@@ -24,7 +24,7 @@ type target struct {
 func localTarget() target {
 	var opts []sandbox.LocalOption
 	if socket := os.Getenv("SANDBOXD_SOCKET"); socket != "" {
-		opts = append(opts, sandbox.WithSocketPath(socket))
+		opts = append(opts, sandbox.WithLocalSocketPath(socket))
 	}
 	client, err := sandbox.NewLocalClient(opts...)
 	return target{client, err}
@@ -53,7 +53,7 @@ func newCloudTarget(auth sandbox.Auth) target {
 		if api == "" {
 			api = "https://public-api.docker.com"
 		}
-		opts = append(opts, sandbox.WithEndpoints(api, hub))
+		opts = append(opts, sandbox.WithCloudEndpoints(api, hub))
 	}
 	client, err := sandbox.NewCloudClient(auth, opts...)
 	return target{client, err}

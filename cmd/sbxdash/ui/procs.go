@@ -92,7 +92,7 @@ func (m Model) showExec(msg execMsg) Model {
 		m.out.WriteString(errorStyle.Render(string(msg.res.Stderr)))
 	}
 	footer := fmt.Sprintf("\n— exit code %d", msg.res.ExitCode)
-	if msg.res.Incomplete {
+	if msg.res.Truncated {
 		footer += " (output truncated)"
 	}
 	m.out.WriteString(dimStyle.Render(footer))

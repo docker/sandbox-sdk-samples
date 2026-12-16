@@ -69,6 +69,41 @@ func RunLimited(ctx context.Context, box *sandbox.Sandbox, c Command, stdin io.R
 	return res, err
 }
 
+// MaxCapturedOutput is the per-stream cap callers of CaptureOutput use for
+// a short command shown to a person.
+const MaxCapturedOutput = 4 << 20
+
+// CapturedOutput is the outcome of CaptureOutput.
+type CapturedOutput struct {
+	Stdout    []byte
+	Stderr    []byte
+	ExitCode  int
+	Truncated bool
+}
+
+// CaptureOutput runs cmd to completion and keeps the first maxOutput bytes
+// of each stream. A non-zero exit is the result's ExitCode, not an error.
+// A nil Stdin is an empty one, so a command that reads stdin sees EOF.
+func CaptureOutput(ctx context.Context, cmd *sandbox.Cmd, maxOutput int) (CapturedOutput, error) {
+	stdout := &capped{max: maxOutput, full: func() {}}
+	stderr := &capped{max: maxOutput, full: func() {}}
+	cmd.Stdout, cmd.Stderr = stdout, stderr
+	if cmd.Stdin == nil {
+		cmd.Stdin = bytes.NewReader(nil)
+	}
+	err := cmd.Run(ctx)
+	out := CapturedOutput{
+		Stdout:    stdout.buf.Bytes(),
+		Stderr:    stderr.buf.Bytes(),
+		Truncated: stdout.truncated || stderr.truncated,
+	}
+	var exit *sandbox.ExitError
+	if errors.As(err, &exit) {
+		out.ExitCode, err = exit.ExitCode, nil
+	}
+	return out, err
+}
+
 // capped keeps the first max bytes written and calls full once when more
 // arrive, so a command that floods its output is stopped, not buffered.
 // The buffer is a named field, not embedded: an embedded bytes.Buffer would

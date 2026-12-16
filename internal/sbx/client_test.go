@@ -128,7 +128,7 @@ func TestNewClientForCloudDeployment(t *testing.T) {
 
 func TestNewClientForPassesCallerOptionsToBothTargets(t *testing.T) {
 	cleanEnvironment(t, map[string]string{"DOCKER_API_TOKEN": "token", "SBX_SOCKET": filepath.Join(t.TempDir(), "sandboxd.sock")})
-	negative := sandbox.WithPollInterval(-time.Second)
+	negative := sandbox.WithClientPollInterval(-time.Second)
 
 	for _, target := range []Target{Cloud, Local} {
 		if _, err := NewClientFor(target, negative); err == nil {

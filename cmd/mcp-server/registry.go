@@ -28,7 +28,7 @@ func (r *registry) create(ctx context.Context, name string) (*sandbox.Sandbox, e
 	if name == "" {
 		name = sbx.UniqueName("mcp")
 	}
-	box, err := r.client.Sandboxes.Create(ctx, append([]sandbox.CreateOption{sbx.AppLabels("mcp-server"), sandbox.WithTimeout(2 * time.Hour)}, sandbox.WithDisplayName(name))...)
+	box, err := r.client.Sandboxes.Create(ctx, append([]sandbox.CreateOption{sbx.AppLabels("mcp-server"), sandbox.WithSpecTimeout(2 * time.Hour)}, sandbox.WithCreateDisplayName(name))...)
 	if err != nil {
 		return nil, err
 	}

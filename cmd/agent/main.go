@@ -46,7 +46,7 @@ func main() {
 		if err != nil {
 			return err
 		}
-		box, cleanup, err := sbx.Ephemeral(ctx, client, "agent", sbx.UniqueName("agent"), sandbox.WithTimeout(2*time.Hour))
+		box, cleanup, err := sbx.Ephemeral(ctx, client, "agent", sbx.UniqueName("agent"), sandbox.WithSpecTimeout(2*time.Hour))
 		if err != nil {
 			return err
 		}

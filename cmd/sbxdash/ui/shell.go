@@ -34,7 +34,7 @@ func (c *shellCmd) Run() error {
 	defer func() { _ = console.Close() }()
 
 	fmt.Fprintf(c.out, "\033[2J\033[H\033[2m── shell in %s · exit or Ctrl-D to return ──\033[0m\r\n", c.box)
-	proc, err := c.box.Command("bash", "-l").Start(c.ctx, sandbox.WithPTY(console.Size()), sandbox.WithTag("shell"))
+	proc, err := c.box.Command("bash", "-l").Start(c.ctx, sandbox.WithProcessPTY(console.Size()), sandbox.WithProcessTag("shell"))
 	if err != nil {
 		return err
 	}

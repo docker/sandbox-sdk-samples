@@ -41,14 +41,14 @@ var errNoCredentials = errors.New("no Docker API credentials: set DOCKER_API_USE
 // DOCKER_API_USERNAME + DOCKER_API_PAT. DOCKER_API_BASE_URL and
 // DOCKER_HUB_LOGIN_URL select another cloud deployment; the API URL defaults
 // to production when only the login URL is set.
-func NewClient(opts ...sandbox.Option) (*sandbox.Client, error) {
+func NewClient(opts ...sandbox.ClientOption) (*sandbox.Client, error) {
 	return NewClientFor(TargetFromEnv(), opts...)
 }
 
 // NewClientFor builds a client for target, with the rest of its settings
 // (credentials, deployment, socket) from the environment as NewClient
 // describes.
-func NewClientFor(target Target, opts ...sandbox.Option) (*sandbox.Client, error) {
+func NewClientFor(target Target, opts ...sandbox.ClientOption) (*sandbox.Client, error) {
 	switch target {
 	case Local:
 		localOpts := make([]sandbox.LocalOption, 0, len(opts)+1)
@@ -56,7 +56,7 @@ func NewClientFor(target Target, opts ...sandbox.Option) (*sandbox.Client, error
 			localOpts = append(localOpts, o)
 		}
 		if socket := os.Getenv("SBX_SOCKET"); socket != "" {
-			localOpts = append(localOpts, sandbox.WithSocketPath(socket))
+			localOpts = append(localOpts, sandbox.WithLocalSocketPath(socket))
 		}
 		return sandbox.NewLocalClient(localOpts...)
 	case Cloud:
@@ -65,7 +65,7 @@ func NewClientFor(target Target, opts ...sandbox.Option) (*sandbox.Client, error
 			return nil, err
 		}
 		cloudOpts := make([]sandbox.CloudOption, 0, len(opts)+2)
-		cloudOpts = append(cloudOpts, sandbox.WithHTTPClient(compatHTTPClient()))
+		cloudOpts = append(cloudOpts, sandbox.WithCloudHTTPClient(compatHTTPClient()))
 		for _, o := range opts {
 			cloudOpts = append(cloudOpts, o)
 		}
@@ -73,7 +73,7 @@ func NewClientFor(target Target, opts ...sandbox.Option) (*sandbox.Client, error
 			if api == "" {
 				api = "https://public-api.docker.com"
 			}
-			cloudOpts = append(cloudOpts, sandbox.WithEndpoints(api, hub))
+			cloudOpts = append(cloudOpts, sandbox.WithCloudEndpoints(api, hub))
 		}
 		return sandbox.NewCloudClient(auth, cloudOpts...)
 	default:
@@ -98,7 +98,7 @@ func cloudAuthFromEnv() (sandbox.Auth, error) {
 }
 
 // MustClient is NewClient for programs that cannot do anything without one.
-func MustClient(opts ...sandbox.Option) *sandbox.Client {
+func MustClient(opts ...sandbox.ClientOption) *sandbox.Client {
 	c, err := NewClient(opts...)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "error: building sandbox client:", err)

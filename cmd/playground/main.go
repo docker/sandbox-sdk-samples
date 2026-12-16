@@ -40,8 +40,8 @@ func main() {
 		p := pool.New(*warm, newSandbox(client,
 			sbx.AppLabels("playground"),
 			// A pooled sandbox lives at most this long, even if we crash.
-			sandbox.WithTimeout(30*time.Minute),
-			sandbox.WithOnTimeout(sandbox.OnTimeoutDelete),
+			sandbox.WithSpecTimeout(30*time.Minute),
+			sandbox.WithSpecOnTimeout(sandbox.OnTimeoutDelete),
 		))
 		defer p.Close()
 

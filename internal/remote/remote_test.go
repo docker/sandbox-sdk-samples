@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -108,5 +109,16 @@ func mustWrite(t *testing.T, path, content string) {
 	}
 	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestEnvironListsSortedKeyValueEntries(t *testing.T) {
+	got := Environ(map[string]string{"B": "2", "A": "1=x", "C": ""})
+
+	if want := []string{"A=1=x", "B=2", "C="}; !slices.Equal(got, want) {
+		t.Fatalf("got %q; want %q", got, want)
+	}
+	if got := Environ(nil); got != nil {
+		t.Fatalf("empty environment gave %q; want nil", got)
 	}
 }
