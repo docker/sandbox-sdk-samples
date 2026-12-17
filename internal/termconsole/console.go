@@ -1,5 +1,3 @@
-//go:build unix
-
 // Package termconsole is a sandbox.Console for the local terminal that
 // reads stdin only while it is open. sandbox.CurrentConsole() reads stdin
 // for the rest of the program once attached, which is right for a CLI that
@@ -8,11 +6,9 @@
 package termconsole
 
 import (
-	"context"
+	"errors"
 	"io"
 	"os"
-	"os/signal"
-	"syscall"
 
 	sandbox "github.com/docker/sandbox-sdk/go"
 	"github.com/muesli/cancelreader"
@@ -63,35 +59,14 @@ func (c *Console) Size() sandbox.ProcessTerminalSize {
 }
 
 func (c *Console) MakeRaw() (func() error, error) {
+	restoreOutput := enableVirtualTerminalOutput(c.out)
 	fd := int(c.inF.Fd())
 	if !term.IsTerminal(fd) {
-		return func() error { return nil }, nil
+		return restoreOutput, nil
 	}
 	state, err := term.MakeRaw(fd)
 	if err != nil {
-		return nil, err
+		return nil, errors.Join(err, restoreOutput())
 	}
-	return func() error { return term.Restore(fd, state) }, nil
-}
-
-func (c *Console) Resizes(ctx context.Context) <-chan sandbox.ProcessTerminalSize {
-	ch := make(chan sandbox.ProcessTerminalSize, 1)
-	winch := make(chan os.Signal, 1)
-	signal.Notify(winch, syscall.SIGWINCH)
-	go func() {
-		defer close(ch)
-		defer signal.Stop(winch)
-		for {
-			select {
-			case <-ctx.Done():
-				return
-			case <-winch:
-				select {
-				case ch <- c.Size():
-				default: // a newer size will follow
-				}
-			}
-		}
-	}()
-	return ch
+	return func() error { return errors.Join(term.Restore(fd, state), restoreOutput()) }, nil
 }
