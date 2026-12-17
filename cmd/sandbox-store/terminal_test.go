@@ -52,7 +52,7 @@ func TestLocalSessionStartsInstalledLauncherWithoutPreviewCommands(t *testing.T)
 					t.Errorf("unexpected process start request: %+v, decode error: %v", start, err)
 				}
 				w.WriteHeader(http.StatusCreated)
-				_, _ = io.WriteString(w, `{"id":"p1","status":"running"}`)
+				_, _ = io.WriteString(w, `{"id":"p1","status":"running","last_stream_sequence":"0"}`)
 			default:
 				t.Errorf("unexpected request: %s %s", r.Method, r.URL.Path)
 				w.WriteHeader(http.StatusBadRequest)
@@ -61,7 +61,7 @@ func TestLocalSessionStartsInstalledLauncherWithoutPreviewCommands(t *testing.T)
 	}
 	api.Start()
 	t.Cleanup(api.Close)
-	client, err := sandbox.NewLocalClient(sandbox.WithSocketPath(socket))
+	client, err := sandbox.NewLocalClient(sandbox.WithLocalSocketPath(socket))
 	if err != nil {
 		t.Fatal(err)
 	}

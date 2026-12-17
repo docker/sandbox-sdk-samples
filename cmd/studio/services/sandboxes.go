@@ -13,6 +13,7 @@ import (
 	sandbox "github.com/docker/sandbox-sdk/go"
 	"github.com/wailsapp/wails/v3/pkg/application"
 
+	"github.com/docker/sandbox-sdk-samples/internal/remote"
 	"github.com/docker/sandbox-sdk-samples/internal/sbx"
 )
 
@@ -137,7 +138,7 @@ func (s *SandboxService) read(ctx context.Context) ([]SandboxSummary, uint64, er
 		return nil, gen, err
 	}
 	list := []SandboxSummary{}
-	for box, err := range client.Sandboxes.List(ctx, sandbox.SandboxListOptions{OrderBy: sandbox.SandboxOrderCreatedAtDesc}) {
+	for box, err := range client.Sandboxes.List(ctx, sandbox.ListSandboxesOptions{OrderBy: sandbox.SandboxOrderCreatedAtDesc}) {
 		if err != nil {
 			return nil, gen, err
 		}
@@ -196,12 +197,12 @@ func (s *SandboxService) Get(ctx context.Context, id string) (SandboxDetail, err
 }
 
 func (s *SandboxService) Create(ctx context.Context, req CreateRequest) (SandboxSummary, error) {
-	opts := []sandbox.CreateOption{sbx.AppLabels("studio"), specOf(req.Kits), sandbox.WithDisplayName(req.Name)}
+	opts := []sandbox.CreateOption{sbx.AppLabels("studio"), specOf(req.Kits), sandbox.WithCreateDisplayName(req.Name)}
 	if req.TimeoutMinutes > 0 {
-		opts = append(opts, sandbox.WithTimeout(time.Duration(req.TimeoutMinutes)*time.Minute))
+		opts = append(opts, sandbox.WithSpecTimeout(time.Duration(req.TimeoutMinutes)*time.Minute))
 	}
 	if len(req.Environment) > 0 {
-		opts = append(opts, sandbox.WithEnvironment(req.Environment))
+		opts = append(opts, sandbox.WithSpecEnvironment(req.Environment))
 	}
 	client, gen, err := s.hub.clientAt()
 	if err != nil {
@@ -255,13 +256,13 @@ func (s *SandboxService) Exec(ctx context.Context, id, command string) (ExecResu
 		return ExecResult{}, err
 	}
 	start := time.Now()
-	res, err := box.Command("bash", "-lc", command).Exec(ctx)
+	res, err := remote.CaptureOutput(ctx, box.Command("bash", "-lc", command), remote.MaxCapturedOutput)
 	if err != nil {
 		return ExecResult{}, uiError(err)
 	}
 	return ExecResult{
 		Stdout: string(res.Stdout), Stderr: string(res.Stderr), ExitCode: res.ExitCode,
-		Incomplete: res.Incomplete, DurationMS: time.Since(start).Milliseconds(),
+		Incomplete: res.Truncated, DurationMS: time.Since(start).Milliseconds(),
 	}, nil
 }
 
@@ -279,7 +280,7 @@ func specOf(kits []KitSpec) sandbox.SandboxSpec {
 	opts := make([]sandbox.SpecOption, 0, len(kits))
 	for _, k := range kits {
 		if k.Ref != "" {
-			opts = append(opts, sandbox.WithKitArgs(k.Ref, k.Args))
+			opts = append(opts, sandbox.WithSpecKitArgs(k.Ref, k.Args))
 		}
 	}
 	return sandbox.NewSpec(opts...)

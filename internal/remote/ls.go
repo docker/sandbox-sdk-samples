@@ -21,20 +21,14 @@ type Entry struct {
 }
 
 // ListDir lists the directory dir inside box, directories first, in one
-// Exec. It needs GNU find, as Debian-based images have.
+// command. It needs GNU find, as Debian-based images have.
 func ListDir(ctx context.Context, box *sandbox.Sandbox, dir string) ([]Entry, error) {
 	// NUL-terminated records: a file name may contain anything but NUL and /.
-	res, err := box.Command("find", dir, "-mindepth", "1", "-maxdepth", "1", "-printf", `%y\t%s\t%T@\t%f\0`).Exec(ctx)
-	if err != nil {
+	out, err := box.Command("find", dir, "-mindepth", "1", "-maxdepth", "1", "-printf", `%y\t%s\t%T@\t%f\0`).Output(ctx)
+	if err := exitErr("list "+dir, err); err != nil {
 		return nil, err
 	}
-	if err := ExitErr("list "+dir, sandbox.ProcessExit{ExitCode: res.ExitCode}, res.Stderr); err != nil {
-		return nil, err
-	}
-	if res.Incomplete {
-		return nil, fmt.Errorf("list %s: too many entries", dir)
-	}
-	entries, err := parseListing(string(res.Stdout))
+	entries, err := parseListing(string(out))
 	if err != nil {
 		return nil, fmt.Errorf("list %s: %w", dir, err)
 	}

@@ -13,7 +13,7 @@ const LabelApp = "sdk-examples/app"
 
 // AppLabels returns the labels that identify sandboxes created by app.
 func AppLabels(app string) sandbox.SpecOption {
-	return sandbox.WithLabels(map[string]string{LabelApp: app})
+	return sandbox.WithSpecLabels(map[string]string{LabelApp: app})
 }
 
 // cleanupTimeout bounds a deletion that runs after the caller's context ended.
@@ -30,7 +30,7 @@ func Delete(ctx context.Context, box *sandbox.Sandbox) error {
 // Ephemeral creates a sandbox labelled for app and returns it with a cleanup
 // function that deletes it; call the cleanup with defer.
 func Ephemeral(ctx context.Context, c *sandbox.Client, app, name string, opts ...sandbox.CreateOption) (*sandbox.Sandbox, func(), error) {
-	opts = append([]sandbox.CreateOption{AppLabels(app), sandbox.WithDisplayName(name)}, opts...)
+	opts = append([]sandbox.CreateOption{AppLabels(app), sandbox.WithCreateDisplayName(name)}, opts...)
 	box, err := c.Sandboxes.Create(ctx, opts...)
 	if err != nil {
 		return nil, func() {}, err

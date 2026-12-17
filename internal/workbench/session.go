@@ -195,12 +195,12 @@ func (s *Session) start(ctx context.Context, target sbx.Target) {
 	opts := kitOptions(s.agent, s.project, target)
 	if target != sbx.Local {
 		opts = append(opts,
-			sandbox.WithDisplayName("workbench-"+s.rec.ID),
+			sandbox.WithCreateDisplayName("workbench-"+s.rec.ID),
 			sbx.AppLabels("workbench"),
-			sandbox.WithLabels(map[string]string{"workbench-session": s.rec.ID, "workbench-agent": s.agent.ID}))
+			sandbox.WithSpecLabels(map[string]string{"workbench-session": s.rec.ID, "workbench-agent": s.agent.ID}))
 	}
 	if f, err := s.client.Features.Get(ctx); err == nil && slices.Contains(f.Actions["sandbox.create"].Inputs, "on_timeout") {
-		opts = append(opts, sandbox.WithTimeout(sandboxTimeout), sandbox.WithOnTimeout(sandbox.OnTimeoutStop))
+		opts = append(opts, sandbox.WithSpecTimeout(sandboxTimeout), sandbox.WithSpecOnTimeout(sandbox.OnTimeoutStop))
 	}
 	op, err := s.client.Sandboxes.BeginCreate(ctx, opts...)
 	if err != nil {
@@ -288,10 +288,10 @@ func (s *Session) release() {
 func (s *Session) connect(ctx context.Context, box *sandbox.Sandbox, reload bool) {
 	s.update(func(st *State) { st.Status = StatusConnecting })
 	cmd := box.Command(s.agent.Command[0], s.agent.Command[1:]...)
-	cmd.WorkingDir = RepoDir
+	cmd.Dir = RepoDir
 	// The connection outlives the call that opened it.
 	cctx, cancel := context.WithCancel(context.WithoutCancel(ctx))
-	process, err := cmd.Start(cctx, sandbox.WithLabel(s.agent.Name))
+	process, err := cmd.Start(cctx, sandbox.WithProcessLabel(s.agent.Name))
 	if err != nil {
 		cancel()
 		s.fail(fmt.Errorf("start %s: %w", s.agent.Command[0], err))

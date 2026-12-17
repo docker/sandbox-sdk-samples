@@ -256,8 +256,8 @@ func (s *store) launch(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	opID := rand.Text()
 	box, err := client.Sandboxes.Create(ctx,
-		sandbox.WithDisplayName(fmt.Sprintf("store-%s-%s", k.ID, strings.ToLower(opID[:10]))),
-		sandbox.WithKit(k.Ref), sandbox.WithIdempotencyKey(opID))
+		sandbox.WithCreateDisplayName(fmt.Sprintf("store-%s-%s", k.ID, strings.ToLower(opID[:10]))),
+		sandbox.WithSpecKit(k.Ref), sandbox.WithIdempotencyKey(opID))
 	if err != nil {
 		replyError(w, http.StatusBadGateway, err.Error())
 		return

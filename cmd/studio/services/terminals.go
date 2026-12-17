@@ -74,7 +74,7 @@ func (s *TerminalService) Open(ctx context.Context, sandboxID, title string, row
 	}
 	termCtx, cancel := context.WithCancel(s.ctx)
 	session, err := ptysession.Start(termCtx, box.Command("bash", "-l"),
-		sandbox.ProcessTerminalSize{Rows: rows, Cols: cols}, sandbox.WithTag("terminal"), sandbox.WithLabel(title+" (terminal)"))
+		sandbox.ProcessTerminalSize{Rows: rows, Cols: cols}, sandbox.WithProcessTag("terminal"), sandbox.WithProcessLabel(title+" (terminal)"))
 	if err != nil {
 		cancel()
 		return TerminalInfo{}, uiError(err)

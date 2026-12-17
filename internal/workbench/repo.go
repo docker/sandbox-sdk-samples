@@ -30,17 +30,17 @@ const githubCloneKit = "docker.io/sbx/github-clone:latest"
 func kitOptions(agent Agent, project Project, target sbx.Target) []sandbox.CreateOption {
 	var opts []sandbox.CreateOption
 	for _, k := range agent.Kits {
-		opts = append(opts, sandbox.WithKit(k))
+		opts = append(opts, sandbox.WithSpecKit(k))
 	}
 	if target != sbx.Local {
 		args := map[string]string{"repo": project.Repo}
 		if project.Ref != "" {
 			args["ref"] = project.Ref
 		}
-		opts = append(opts, sandbox.WithKitArgs(githubCloneKit, args))
+		opts = append(opts, sandbox.WithSpecKitArgs(githubCloneKit, args))
 	}
 	for _, k := range commonKits {
-		opts = append(opts, sandbox.WithKit(k))
+		opts = append(opts, sandbox.WithSpecKit(k))
 	}
 	return opts
 }
@@ -148,16 +148,17 @@ if [ -n "$REF" ]; then
 else
   clone_repo --depth 1
 fi`, shellWords([]string{project.Repo}), shellWords([]string{project.Ref}), shellWords([]string{RepoDir}))
-	res, err := box.Command("sh", "-c", script).Exec(ctx)
-	if err != nil {
-		return fmt.Errorf("clone %s: %w", project.Repo, err)
-	}
-	if res.ExitCode != 0 {
-		msg := strings.TrimSpace(string(res.Stderr))
+	out, err := box.Command("sh", "-c", script).Output(ctx)
+	var exitErr *sandbox.ExitError
+	if errors.As(err, &exitErr) {
+		msg := strings.TrimSpace(string(exitErr.Stderr))
 		if msg == "" {
-			msg = strings.TrimSpace(string(res.Stdout))
+			msg = strings.TrimSpace(string(out))
 		}
 		return fmt.Errorf("clone %s: %s", project.Repo, msg)
+	}
+	if err != nil {
+		return fmt.Errorf("clone %s: %w", project.Repo, err)
 	}
 	return nil
 }
@@ -171,13 +172,14 @@ printf '%s\n' ` + shellWords(excluded) + ` >> .git/info/exclude
 git rev-parse HEAD`
 	deadline := time.Now().Add(2 * time.Minute)
 	for {
-		res, err := box.Command("sh", "-c", script).Exec(ctx)
-		if err == nil && res.ExitCode == 0 {
-			return strings.TrimSpace(string(res.Stdout)), nil
+		out, err := box.Command("sh", "-c", script).Output(ctx)
+		if err == nil {
+			return strings.TrimSpace(string(out)), nil
 		}
 		if time.Now().After(deadline) {
-			if err == nil {
-				err = errors.New(strings.TrimSpace(string(res.Stderr)))
+			var exitErr *sandbox.ExitError
+			if errors.As(err, &exitErr) {
+				err = errors.New(strings.TrimSpace(string(exitErr.Stderr)))
 			}
 			return "", fmt.Errorf("the repository was not cloned into %s: %w", RepoDir, err)
 		}
@@ -264,11 +266,11 @@ func applyToCheckout(ctx context.Context, box *sandbox.Sandbox, baseline, dir st
 	return nil
 }
 
-// repoOutput runs a shell script in the repository and returns its standard output. It streams,
-// so a large diff is not cut at the cap of a one-shot exec.
+// repoOutput runs a shell script in the repository and returns its standard output. Output has
+// no cap, so a large diff comes back whole.
 func repoOutput(ctx context.Context, box *sandbox.Sandbox, script string) (string, error) {
 	cmd := box.Command("sh", "-c", "exec </dev/null\n"+script)
-	cmd.WorkingDir = RepoDir
+	cmd.Dir = RepoDir
 	out, err := cmd.Output(ctx)
 	var exitErr *sandbox.ExitError
 	if errors.As(err, &exitErr) {

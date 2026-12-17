@@ -42,7 +42,7 @@ type ProcessRow struct {
 // List returns the arena's sandboxes, newest first, recognised by their display name.
 func (f *Fleet) List(ctx context.Context) ([]SandboxRow, error) {
 	rows := []SandboxRow{}
-	for box, err := range f.client.Sandboxes.List(ctx, sandbox.SandboxListOptions{OrderBy: sandbox.SandboxOrderCreatedAtDesc}) {
+	for box, err := range f.client.Sandboxes.List(ctx, sandbox.ListSandboxesOptions{OrderBy: sandbox.SandboxOrderCreatedAtDesc}) {
 		if err != nil {
 			return rows, err
 		}
@@ -68,7 +68,7 @@ func (f *Fleet) Processes(ctx context.Context, id string) ([]ProcessRow, error) 
 	if err != nil {
 		return nil, err
 	}
-	page, err := box.ListProcessesPage(ctx, sandbox.ProcessListOptions{OrderBy: sandbox.ProcessOrderCreatedAtDesc, Limit: 50}, "")
+	page, err := box.ProcessesPage(ctx, sandbox.ListProcessesOptions{OrderBy: sandbox.ProcessOrderCreatedAtDesc, Limit: 50}, "")
 	if err != nil {
 		return nil, err
 	}

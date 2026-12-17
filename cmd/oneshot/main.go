@@ -56,7 +56,7 @@ func run(ctx context.Context, argv []string, tty, keep bool, kit, dir string, en
 
 	opts := []sandbox.CreateOption{}
 	if kit != "" {
-		opts = append(opts, sandbox.WithKit(kit))
+		opts = append(opts, sandbox.WithSpecKit(kit))
 	}
 	box, cleanup, err := sbx.Ephemeral(ctx, client, "oneshot", sbx.UniqueName("oneshot"), opts...)
 	if err != nil {
@@ -70,7 +70,7 @@ func run(ctx context.Context, argv []string, tty, keep bool, kit, dir string, en
 
 	if tty {
 		cmd := box.Command(argv[0], argv[1:]...)
-		cmd.Env, cmd.WorkingDir = env, dir
+		cmd.Env, cmd.Dir = remote.Environ(env), dir
 		cmd.Console = sandbox.CurrentConsole()
 		return exitCode(cmd.Run(ctx))
 	}

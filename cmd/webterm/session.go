@@ -54,7 +54,7 @@ func (s *session) run(ctx context.Context) error {
 	}
 	defer release()
 
-	term, err := ptysession.Start(ctx, box.Command(s.cfg.shell[0], s.cfg.shell[1:]...), hello, sandbox.WithTag("webterm"))
+	term, err := ptysession.Start(ctx, box.Command(s.cfg.shell[0], s.cfg.shell[1:]...), hello, sandbox.WithProcessTag("webterm"))
 	if err != nil {
 		s.status(ctx, "error: "+err.Error())
 		return err
@@ -97,9 +97,9 @@ func (s *session) sandbox(ctx context.Context) (*sandbox.Sandbox, func(), error)
 	}
 	s.status(ctx, "creating a fresh sandbox…")
 	start := time.Now()
-	opts := []sandbox.CreateOption{sandbox.WithTimeout(2 * time.Hour)}
+	opts := []sandbox.CreateOption{sandbox.WithSpecTimeout(2 * time.Hour)}
 	if s.cfg.kit != "" {
-		opts = append(opts, sandbox.WithKit(s.cfg.kit))
+		opts = append(opts, sandbox.WithSpecKit(s.cfg.kit))
 	}
 	box, cleanup, err := sbx.Ephemeral(ctx, s.client, "webterm", sbx.UniqueName("webterm"), opts...)
 	if err != nil {

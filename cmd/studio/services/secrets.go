@@ -31,7 +31,7 @@ func (s *SecretService) List(ctx context.Context) ([]SecretView, error) {
 		return nil, err
 	}
 	views := []SecretView{}
-	for sec, err := range client.Secrets.List(ctx, sandbox.SecretListOptions{OrderBy: sandbox.SecretOrderCreatedAtDesc}) {
+	for sec, err := range client.Secrets.List(ctx, sandbox.ListSecretsOptions{OrderBy: sandbox.SecretOrderCreatedAtDesc}) {
 		if err != nil {
 			return nil, uiError(err)
 		}

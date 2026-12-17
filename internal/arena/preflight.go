@@ -13,7 +13,7 @@ import (
 )
 
 // requiredActions are the deployment features a race needs.
-var requiredActions = []string{"sandbox.create", "sandbox.delete", "kit.resolve", "process.start", "process.interact", "process.signal", "process.exec"}
+var requiredActions = []string{"sandbox.create", "sandbox.delete", "kit.resolve", "process.start", "process.interact", "process.signal"}
 
 // Preflight is what the deployment and the account allow before any sandbox is created.
 type Preflight struct {
@@ -91,7 +91,7 @@ type kitReadiness struct {
 }
 
 func resolveKit(ctx context.Context, client *sandbox.Client, kit string) kitReadiness {
-	comp, err := client.Kits.Resolve(ctx, sandbox.NewSpec(sandbox.WithKit(kit)))
+	comp, err := client.Kits.Resolve(ctx, sandbox.NewSpec(sandbox.WithSpecKit(kit)))
 	if err != nil {
 		return kitReadiness{problem: "kit does not resolve: " + describeError(err)}
 	}

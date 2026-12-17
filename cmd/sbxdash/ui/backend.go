@@ -7,6 +7,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	sandbox "github.com/docker/sandbox-sdk/go"
 
+	"github.com/docker/sandbox-sdk-samples/internal/remote"
 	"github.com/docker/sandbox-sdk-samples/internal/sbx"
 )
 
@@ -44,7 +45,7 @@ type opDoneMsg struct {
 
 type execMsg struct {
 	title string
-	res   sandbox.ProcessExecResult
+	res   remote.CapturedOutput
 	err   error
 }
 
@@ -75,7 +76,7 @@ func (b backend) list() tea.Cmd {
 		ctx, cancel := b.call()
 		defer cancel()
 		var boxes []*sandbox.Sandbox
-		for box, err := range b.client.Sandboxes.List(ctx, sandbox.SandboxListOptions{OrderBy: sandbox.SandboxOrderCreatedAtDesc}) {
+		for box, err := range b.client.Sandboxes.List(ctx, sandbox.ListSandboxesOptions{OrderBy: sandbox.SandboxOrderCreatedAtDesc}) {
 			if err != nil {
 				return sandboxesMsg{err: err}
 			}
@@ -100,12 +101,12 @@ func (b backend) create(name, kit string, timeout time.Duration) tea.Cmd {
 	return func() tea.Msg {
 		ctx, cancel := b.call()
 		defer cancel()
-		opts := []sandbox.CreateOption{sbx.AppLabels("sbxdash"), sandbox.WithDisplayName(name)}
+		opts := []sandbox.CreateOption{sbx.AppLabels("sbxdash"), sandbox.WithCreateDisplayName(name)}
 		if kit != "" {
-			opts = append(opts, sandbox.WithKit(kit))
+			opts = append(opts, sandbox.WithSpecKit(kit))
 		}
 		if timeout > 0 {
-			opts = append(opts, sandbox.WithTimeout(timeout))
+			opts = append(opts, sandbox.WithSpecTimeout(timeout))
 		}
 		box, err := b.client.Sandboxes.Create(ctx, opts...)
 		id := ""
@@ -150,7 +151,7 @@ func (b backend) exec(box *sandbox.Sandbox, command string) tea.Cmd {
 	return func() tea.Msg {
 		ctx, cancel := b.call()
 		defer cancel()
-		res, err := box.Command("bash", "-lc", command).Exec(ctx)
+		res, err := remote.CaptureOutput(ctx, box.Command("bash", "-lc", command), remote.MaxCapturedOutput)
 		return execMsg{title: command, res: res, err: err}
 	}
 }
@@ -161,7 +162,7 @@ func (b backend) startBackground(box *sandbox.Sandbox, command string) tea.Cmd {
 	return func() tea.Msg {
 		ctx, cancel := b.call()
 		defer cancel()
-		_, err := box.Command("bash", "-lc", command).Start(ctx, sandbox.WithTag("sbxdash"), sandbox.WithLabel(command))
+		_, err := box.Command("bash", "-lc", command).Start(ctx, sandbox.WithProcessTag("sbxdash"), sandbox.WithProcessLabel(command))
 		return opDoneMsg{what: "start " + command, id: box.ID(), err: err}
 	}
 }
@@ -171,7 +172,7 @@ func (b backend) processes(box *sandbox.Sandbox) tea.Cmd {
 		ctx, cancel := b.call()
 		defer cancel()
 		var procs []*sandbox.Process
-		for p, err := range box.ListProcesses(ctx, sandbox.ProcessListOptions{OrderBy: sandbox.ProcessOrderCreatedAtDesc}) {
+		for p, err := range box.Processes(ctx, sandbox.ListProcessesOptions{OrderBy: sandbox.ProcessOrderCreatedAtDesc}) {
 			if err != nil {
 				return processesMsg{sandboxID: box.ID(), err: err}
 			}

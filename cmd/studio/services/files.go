@@ -10,6 +10,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	sandbox "github.com/docker/sandbox-sdk/go"
+
 	"github.com/docker/sandbox-sdk-samples/internal/remote"
 )
 
@@ -169,9 +171,10 @@ func (s *FileService) run(ctx context.Context, sandboxID string, argv ...string)
 	if err != nil {
 		return err
 	}
-	res, err := box.Command(argv[0], argv[1:]...).Exec(ctx)
-	if err != nil {
-		return uiError(err)
+	_, err = box.Command(argv[0], argv[1:]...).Output(ctx)
+	var exitErr *sandbox.ExitError
+	if errors.As(err, &exitErr) {
+		return remote.ExitErr(argv[0], exitErr.ProcessExit, exitErr.Stderr)
 	}
-	return remote.ExitErr(argv[0], sandboxExit(res.ExitCode), res.Stderr)
+	return uiError(err)
 }

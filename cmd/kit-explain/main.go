@@ -62,7 +62,7 @@ func parseSpec(args []string) (sandbox.SandboxSpec, error) {
 			}
 			kitArgs[k] = v
 		}
-		opts = append(opts, sandbox.WithKitArgs(parts[0], kitArgs))
+		opts = append(opts, sandbox.WithSpecKitArgs(parts[0], kitArgs))
 	}
 	return sandbox.NewSpec(opts...), nil
 }

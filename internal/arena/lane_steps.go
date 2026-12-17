@@ -18,15 +18,15 @@ func (l *lane) provision(ctx context.Context) (*sandbox.Sandbox, error) {
 	l.setPhase(PhaseProvisioning)
 	cfg := l.race.cfg
 	opts := []sandbox.CreateOption{
-		sandbox.WithDisplayName(l.race.sandboxName(l.agent)),
-		sandbox.WithKit(l.agent.Kit),
-		sandbox.WithTimeout(cfg.SandboxTimeout),
-		sandbox.WithOnTimeout(sandbox.OnTimeoutDelete),
+		sandbox.WithCreateDisplayName(l.race.sandboxName(l.agent)),
+		sandbox.WithSpecKit(l.agent.Kit),
+		sandbox.WithSpecTimeout(cfg.SandboxTimeout),
+		sandbox.WithSpecOnTimeout(sandbox.OnTimeoutDelete),
 		sbx.AppLabels(AppName),
-		sandbox.WithLabels(map[string]string{"arena-race": l.race.id, "arena-agent": l.agent.ID}),
+		sandbox.WithSpecLabels(map[string]string{"arena-race": l.race.id, "arena-agent": l.agent.ID}),
 	}
 	if cfg.Repo != "" {
-		opts = append(opts, sandbox.WithKitArgs(githubCloneKit, map[string]string{"repo": cfg.Repo}))
+		opts = append(opts, sandbox.WithSpecKitArgs(githubCloneKit, map[string]string{"repo": cfg.Repo}))
 	}
 	op, err := l.race.client.Sandboxes.BeginCreate(ctx, opts...)
 	if err != nil {
@@ -85,20 +85,19 @@ printf '%s\n' ` + shellWords(excludedFromDiff) + ` >> .git/info/exclude
 git add -A
 git commit -q --allow-empty --no-verify -m "arena baseline"
 git rev-parse HEAD`
-	res, err := l.exec(ctx, box, dir, "sh", "-c", script)
+	out, err := l.exec(ctx, box, dir, "sh", "-c", script)
 	if err != nil {
 		return "", err
 	}
 	l.update(func(v *LaneView) { v.WorkDir = dir })
-	return strings.TrimSpace(string(res.Stdout)), nil
+	return strings.TrimSpace(string(out)), nil
 }
 
 // waitForRepo waits for the clone the github-clone kit makes at create time.
 func waitForRepo(ctx context.Context, box *sandbox.Sandbox) error {
 	deadline := time.Now().Add(2 * time.Minute)
 	for {
-		res, err := box.Command("test", "-d", repoDir+"/.git").Exec(ctx)
-		if err == nil && res.ExitCode == 0 {
+		if err := box.Command("test", "-d", repoDir+"/.git").Run(ctx); err == nil {
 			return nil
 		}
 		if time.Now().After(deadline) {
@@ -124,11 +123,11 @@ func (l *lane) runAgent(ctx context.Context, box *sandbox.Sandbox) error {
 	cfg := l.race.cfg
 	argv := holdUntilAttached(l.agent.argv(contestPrompt(cfg.Task, cfg.Verify)))
 	cmd := box.Command(argv[0], argv[1:]...)
-	cmd.WorkingDir = l.snapshot().WorkDir
+	cmd.Dir = l.snapshot().WorkDir
 	agentCtx, cancel := context.WithTimeout(ctx, cfg.AgentTimeout)
 	defer cancel()
 
-	process, err := cmd.Start(agentCtx, sandbox.WithTag("arena-agent"), sandbox.WithLabel(l.agent.Name))
+	process, err := cmd.Start(agentCtx, sandbox.WithProcessTag("arena-agent"), sandbox.WithProcessLabel(l.agent.Name))
 	if err != nil {
 		return fmt.Errorf("start agent: %w", err)
 	}
@@ -213,7 +212,7 @@ func (l *lane) verify(ctx context.Context, box *sandbox.Sandbox) {
 	command := l.race.cfg.Verify
 	// Run and its forms never close stdin, so a command that reads it would wait forever.
 	cmd := box.Command("sh", "-c", "exec </dev/null\n"+command)
-	cmd.WorkingDir = l.snapshot().WorkDir
+	cmd.Dir = l.snapshot().WorkDir
 	vctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
 	defer cancel()
 	start := time.Now()
@@ -243,11 +242,11 @@ func (l *lane) collect(ctx context.Context, box *sandbox.Sandbox, baseline strin
 	if err != nil {
 		return err
 	}
-	text := string(patch.Stdout)
-	if patch.Incomplete || len(text) > maxPatchBytes {
+	text := string(patch)
+	if len(text) > maxPatchBytes {
 		text = clip(text, maxPatchBytes) + "\n[diff truncated]\n"
 	}
-	summary := parseNumstat(string(numstat.Stdout))
+	summary := parseNumstat(string(numstat))
 	l.mu.Lock()
 	l.patch = text
 	l.mu.Unlock()
@@ -256,17 +255,15 @@ func (l *lane) collect(ctx context.Context, box *sandbox.Sandbox, baseline strin
 }
 
 // exec runs a short command to completion and treats a non-zero exit as an error.
-func (l *lane) exec(ctx context.Context, box *sandbox.Sandbox, dir string, name string, args ...string) (sandbox.ProcessExecResult, error) {
+func (l *lane) exec(ctx context.Context, box *sandbox.Sandbox, dir string, name string, args ...string) ([]byte, error) {
 	cmd := box.Command(name, args...)
-	cmd.WorkingDir = dir
-	res, err := cmd.Exec(ctx)
-	if err != nil {
-		return res, err
+	cmd.Dir = dir
+	out, err := cmd.Output(ctx)
+	var exitErr *sandbox.ExitError
+	if errors.As(err, &exitErr) {
+		return out, fmt.Errorf("%s exited %d: %s", name, exitErr.ExitCode, strings.TrimSpace(string(exitErr.Stderr)))
 	}
-	if res.ExitCode != 0 {
-		return res, fmt.Errorf("%s exited %d: %s", name, res.ExitCode, strings.TrimSpace(string(res.Stderr)))
-	}
-	return res, nil
+	return out, err
 }
 
 func parseNumstat(out string) DiffSummary {

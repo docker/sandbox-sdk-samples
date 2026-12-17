@@ -50,7 +50,7 @@ func (s *ProcessService) List(ctx context.Context, sandboxID string) ([]ProcessV
 		return nil, err
 	}
 	views := []ProcessView{}
-	for p, err := range box.ListProcesses(ctx, sandbox.ProcessListOptions{OrderBy: sandbox.ProcessOrderCreatedAtDesc}) {
+	for p, err := range box.Processes(ctx, sandbox.ListProcessesOptions{OrderBy: sandbox.ProcessOrderCreatedAtDesc}) {
 		if err != nil {
 			return nil, uiError(err)
 		}
@@ -66,7 +66,7 @@ func (s *ProcessService) Start(ctx context.Context, sandboxID, command string) (
 	if err != nil {
 		return ProcessView{}, err
 	}
-	p, err := box.Command("bash", "-lc", command).Start(ctx, sandbox.WithTag("job"), sandbox.WithLabel(command))
+	p, err := box.Command("bash", "-lc", command).Start(ctx, sandbox.WithProcessTag("job"), sandbox.WithProcessLabel(command))
 	if err != nil {
 		return ProcessView{}, uiError(err)
 	}
@@ -111,7 +111,7 @@ func (s *ProcessService) process(ctx context.Context, sandboxID, processID strin
 	if err != nil {
 		return nil, err
 	}
-	p, err = box.GetProcess(ctx, processID)
+	p, err = box.Process(ctx, processID)
 	if err != nil {
 		return nil, uiError(err)
 	}
@@ -131,5 +131,3 @@ func viewOf(info sandbox.ProcessInfo) ProcessView {
 		Tag: info.Tag, Label: info.Label, CreatedAt: info.CreatedAt,
 	}
 }
-
-func sandboxExit(code int) sandbox.ProcessExit { return sandbox.ProcessExit{ExitCode: code} }

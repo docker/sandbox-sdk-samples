@@ -7,6 +7,8 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"maps"
+	"slices"
 	"strings"
 	"time"
 
@@ -20,6 +22,15 @@ type Command struct {
 	Env  map[string]string
 	Dir  string
 	User string
+}
+
+// Environ lists env as the sorted KEY=value entries Cmd.Env takes.
+func Environ(env map[string]string) []string {
+	var entries []string
+	for _, k := range slices.Sorted(maps.Keys(env)) {
+		entries = append(entries, k+"="+env[k])
+	}
+	return entries
 }
 
 // gate holds the process back until Pipe is attached and sends a newline.
@@ -43,7 +54,7 @@ func StartPipe(ctx context.Context, box *sandbox.Sandbox, c Command, in io.Reade
 		return nil, fmt.Errorf("remote: empty command")
 	}
 	cmd := box.Command("sh", append([]string{"-c", gate, "sh"}, c.Argv...)...)
-	cmd.Env, cmd.WorkingDir, cmd.User = c.Env, c.Dir, c.User
+	cmd.Env, cmd.Dir, cmd.User = Environ(c.Env), c.Dir, c.User
 
 	proc, err := cmd.Start(ctx)
 	if err != nil {

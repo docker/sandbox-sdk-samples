@@ -49,9 +49,9 @@ func (t *Terminals) Open(ctx context.Context, sandboxID, dir string, cols, rows 
 		return "", fmt.Errorf("the sandbox is %s", box.Status())
 	}
 	cmd := box.Command("bash", "-l")
-	cmd.WorkingDir = dir
+	cmd.Dir = dir
 	size := sandbox.ProcessTerminalSize{Cols: max(cols, 20), Rows: max(rows, 5)}
-	process, err := cmd.Start(ctx, sandbox.WithPTY(size), sandbox.WithTag("arena-terminal"), sandbox.WithLabel("Jump-in shell"))
+	process, err := cmd.Start(ctx, sandbox.WithProcessPTY(size), sandbox.WithProcessTag("arena-terminal"), sandbox.WithProcessLabel("Jump-in shell"))
 	if err != nil {
 		return "", err
 	}

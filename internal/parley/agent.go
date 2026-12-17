@@ -52,8 +52,8 @@ func (a *Agent) Kit() string  { return a.profile.Kit }
 // the kit's service (Anthropic, OpenAI) is bound to it automatically.
 func Provision(ctx context.Context, client *sandbox.Client, p Profile, timeout time.Duration) (*Agent, error) {
 	box, err := client.Sandboxes.Create(ctx,
-		sandbox.WithDisplayName("parley-"+strings.ToLower(p.Name)),
-		sbx.AppLabels("parley"), sandbox.WithKit(p.Kit), sandbox.WithTimeout(timeout))
+		sandbox.WithCreateDisplayName("parley-"+strings.ToLower(p.Name)),
+		sbx.AppLabels("parley"), sandbox.WithSpecKit(p.Kit), sandbox.WithSpecTimeout(timeout))
 	if err != nil {
 		return nil, err
 	}
@@ -98,11 +98,12 @@ func (a *Agent) Say(ctx context.Context, prompt string, activity func(line strin
 
 // ResetWorkspace empties the agent's workspace, for a new conversation.
 func (a *Agent) ResetWorkspace(ctx context.Context) error {
-	res, err := a.Box.Command("find", Workspace, "-mindepth", "1", "-delete").Exec(ctx)
-	if err != nil {
-		return err
+	_, err := a.Box.Command("find", Workspace, "-mindepth", "1", "-delete").Output(ctx)
+	var exitErr *sandbox.ExitError
+	if errors.As(err, &exitErr) {
+		return remote.ExitErr("reset workspace", exitErr.ProcessExit, exitErr.Stderr)
 	}
-	return remote.ExitErr("reset workspace", sandbox.ProcessExit{ExitCode: res.ExitCode}, res.Stderr)
+	return err
 }
 
 // MirrorAgents mirrors one agent's workspace over the other's, for a

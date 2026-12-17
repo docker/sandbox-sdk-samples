@@ -11,7 +11,7 @@ require (
 	github.com/charmbracelet/lipgloss v1.1.1-0.20250404203927-76690c660834
 	github.com/coder/acp-go-sdk v0.20.0
 	github.com/coder/websocket v1.8.15
-	github.com/docker/sandbox-sdk/go v0.0.0-20261210174137-a6aa74e593ba
+	github.com/docker/sandbox-sdk/go v0.0.0-20261215184524-09ac57e81302
 	github.com/google/jsonschema-go v0.4.3
 	github.com/modelcontextprotocol/go-sdk v1.9.0
 	github.com/muesli/cancelreader v0.2.2

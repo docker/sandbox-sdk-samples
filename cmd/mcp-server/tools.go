@@ -63,7 +63,7 @@ func register(s *mcp.Server, reg *registry, tb toolbox.Toolbox) {
 	mcp.AddTool(s, &mcp.Tool{Name: "sandbox_list", Description: "List the sandboxes of the account."},
 		func(ctx context.Context, _ *mcp.CallToolRequest, _ struct{}) (*mcp.CallToolResult, listOutput, error) {
 			out := listOutput{Sandboxes: []sandboxSummary{}}
-			for box, err := range reg.client.Sandboxes.List(ctx, sandbox.SandboxListOptions{}) {
+			for box, err := range reg.client.Sandboxes.List(ctx, sandbox.ListSandboxesOptions{}) {
 				if err != nil {
 					return nil, listOutput{}, err
 				}
